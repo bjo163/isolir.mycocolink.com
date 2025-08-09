@@ -132,10 +132,9 @@ export default function Component() {
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_SERVER_BACKEND_URL ?? "https://backend-api.apps.mycocolink.com";
-      const response = await axios.get(`${apiUrl}/api/v1/subscriptions`, {
-        params: { cid: customerId }
+      const response = await axios.get(`${apiUrl}/api/v1/subscriptions/cid/${customerId}`, {
       });
-      const result = response.data?.data?.[0] ?? null;
+      const result = response.data?.data ?? null;
       setCustomerData(result)
     } catch (error: any) {
       setCustomerData({ error: error?.response?.data?.message ?? "Terjadi kesalahan saat mengambil data." })
@@ -585,8 +584,12 @@ export default function Component() {
                           <span className="text-cyan-300 font-bold text-base md:text-lg">{customerData.cid}</span>
                         </div>
                         <div className="space-y-2">
+                          <span className="text-gray-400 block">ORDER ID:</span>
+                          <span className="text-cyan-300 font-bold">{customerData.name || "-"}</span>
+                        </div>
+                        <div className="space-y-2">
                           <span className="text-gray-400 block">NAMA:</span>
-                          <span className="text-white font-bold">{customerData.partner_id?.[1]}</span>
+                          <span className="text-white font-bold">{customerData.partner_details?.name || customerData.partner_id?.[1]}</span>
                         </div>
                         <div className="space-y-2">
                           <span className="text-gray-400 block">PAKET:</span>
@@ -599,14 +602,30 @@ export default function Component() {
                           </Badge>
                         </div>
                         <div className="space-y-2">
-                          <span className="text-gray-400 block">TAGIHAN:</span>
+                          <span className="text-gray-400 block">STATUS PESANAN:</span>
+                          <Badge className="bg-blue-500/30 text-blue-300 border-blue-500/70 text-xs">
+                            {customerData.state || "-"}
+                          </Badge>
+                        </div>
+                        <div className="space-y-2">
+                          <span className="text-gray-400 block">TAGIHAN BELUM BAYAR:</span>
+                          <span className="text-red-400 font-bold text-base md:text-lg">
+                            {customerData.amount_untaxed?.toLocaleString("id-ID", { style: "currency", currency: "IDR" })}
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          <span className="text-gray-400 block">TOTAL TAGIHAN:</span>
                           <span className="text-red-400 font-bold text-base md:text-lg">
                             {customerData.amount_total?.toLocaleString("id-ID", { style: "currency", currency: "IDR" })}
                           </span>
                         </div>
                         <div className="space-y-2">
                           <span className="text-gray-400 block">TELEPON:</span>
-                          <span className="text-cyan-200">{customerData.phone}</span>
+                          <span className="text-cyan-200">{customerData.partner_details?.phone || customerData.phone}</span>
+                        </div>
+                        <div className="space-y-2">
+                          <span className="text-gray-400 block">EMAIL:</span>
+                          <span className="text-cyan-200">{customerData.partner_details?.email || "-"}</span>
                         </div>
                         <div className="space-y-2">
                           <span className="text-gray-400 block">ALAMAT:</span>
@@ -614,11 +633,15 @@ export default function Component() {
                         </div>
                         <div className="space-y-2">
                           <span className="text-gray-400 block">TGL MULAI:</span>
-                          <span className="text-cyan-200">{customerData.start_date}</span>
+                          <span className="text-cyan-200">
+                            {customerData.start_date ? new Date(customerData.start_date).toLocaleDateString('id-ID') : "-"}
+                          </span>
                         </div>
                         <div className="space-y-2">
                           <span className="text-gray-400 block">TGL TAGIHAN BERIKUTNYA:</span>
-                          <span className="text-cyan-200">{customerData.next_invoice_date}</span>
+                          <span className="text-cyan-200">
+                            {customerData.next_invoice_date ? new Date(customerData.next_invoice_date).toLocaleDateString('id-ID') : "-"}
+                          </span>
                         </div>
                         <div className="space-y-2 md:col-span-2 lg:col-span-3">
                           <span className="text-gray-400 block">CATATAN:</span>
@@ -639,8 +662,28 @@ export default function Component() {
                             <Badge className={"text-xs " + (customerData.zms_services[0].state === "online" ? "bg-green-500/30 text-green-300 border-green-500/70" : "bg-red-500/30 text-red-300 border-red-500/70")}>{customerData.zms_services[0].state}</Badge>
                           </div>
                           <div className="space-y-2">
+                            <span className="text-gray-400 block">TIPE KONEKSI:</span>
+                            <span className="text-cyan-200">{customerData.zms_services[0].connection_type?.toUpperCase() || "-"}</span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-gray-400 block">SERVICES ID:</span>
+                            <span className="text-cyan-200">{customerData.zms_services[0].services_id || "-"}</span>
+                          </div>
+                          <div className="space-y-2">
                             <span className="text-gray-400 block">USERNAME:</span>
                             <span className="text-cyan-200">{customerData.zms_services[0].username}</span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-gray-400 block">PASSWORD:</span>
+                            <span className="text-cyan-200">{customerData.zms_services[0].password || "***HIDDEN***"}</span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-gray-400 block">NAS ADDRESS:</span>
+                            <span className="text-cyan-200">{customerData.zms_services[0].online_nas_addr || "-"}</span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-gray-400 block">SESSION ID:</span>
+                            <span className="text-cyan-200">{customerData.zms_services[0].online_acct_session_id || "-"}</span>
                           </div>
                           <div className="space-y-2">
                             <span className="text-gray-400 block">IP ADDRESS:</span>
@@ -672,9 +715,103 @@ export default function Component() {
                           </div>
                           <div className="space-y-2">
                             <span className="text-gray-400 block">BANDWIDTH:</span>
-                            <span className="text-cyan-200">{customerData.zms_services[0].profile_details?.bandwidth_up_mbps} / {customerData.zms_services[0].profile_details?.bandwidth_down_mbps} Mbps</span>
+                            <span className="text-cyan-200">
+                              {customerData.zms_services[0].profile_details?.bandwidth_up && customerData.zms_services[0].profile_details?.bandwidth_down 
+                                ? `${Math.round(customerData.zms_services[0].profile_details.bandwidth_up / 1024)} / ${Math.round(customerData.zms_services[0].profile_details.bandwidth_down / 1024)} Mbps`
+                                : "-"
+                              }
+                            </span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-gray-400 block">WAKTU MULAI KONEKSI:</span>
+                            <span className="text-cyan-200">
+                              {customerData.zms_services[0].online_acct_start_time 
+                                ? new Date(customerData.zms_services[0].online_acct_start_time).toLocaleString('id-ID')
+                                : "-"
+                              }
+                            </span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-gray-400 block">TERAKHIR UPDATE:</span>
+                            <span className="text-cyan-200">
+                              {customerData.zms_services[0].online_last_update 
+                                ? new Date(customerData.zms_services[0].online_last_update).toLocaleString('id-ID')
+                                : "-"
+                              }
+                            </span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-gray-400 block">MAC VENDOR:</span>
+                            <span className="text-cyan-200">{customerData.zms_services[0].mac_vendor || "-"}</span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-gray-400 block">WAKTU EXPIRE:</span>
+                            <span className="text-cyan-200">
+                              {customerData.zms_services[0].expired_time 
+                                ? new Date(customerData.zms_services[0].expired_time).toLocaleString('id-ID')
+                                : "-"
+                              }
+                            </span>
                           </div>
                         </div>
+                      </div>
+                    )}
+                    
+                    {/* Data Order Line Details */}
+                    {customerData.order_line_details && customerData.order_line_details.length > 0 && (
+                      <div className="border-t border-cyan-500/30 p-4 md:p-6">
+                        <h4 className="text-cyan-400 font-bold mb-4 font-mono text-base md:text-lg flex items-center gap-2">
+                          <CreditCard className="w-4 h-4 md:w-5 md:h-5" />
+                          DETAIL ITEM PESANAN
+                        </h4>
+                        {customerData.order_line_details.map((item: any, index: number) => (
+                          <div key={index} className="mb-4 p-4 border border-cyan-500/30 rounded bg-black/30">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 text-sm font-mono">
+                              <div className="space-y-2">
+                                <span className="text-gray-400 block">PRODUK:</span>
+                                <span className="text-cyan-200 font-bold">{item.product_id?.[1] || item.name}</span>
+                              </div>
+                              <div className="space-y-2">
+                                <span className="text-gray-400 block">QUANTITY:</span>
+                                <span className="text-cyan-200">{item.product_uom_qty}</span>
+                              </div>
+                              <div className="space-y-2">
+                                <span className="text-gray-400 block">HARGA SATUAN:</span>
+                                <span className="text-cyan-200">
+                                  {item.price_unit?.toLocaleString("id-ID", { style: "currency", currency: "IDR" })}
+                                </span>
+                              </div>
+                              <div className="space-y-2">
+                                <span className="text-gray-400 block">SUBTOTAL:</span>
+                                <span className="text-cyan-200">
+                                  {item.price_subtotal?.toLocaleString("id-ID", { style: "currency", currency: "IDR" })}
+                                </span>
+                              </div>
+                              <div className="space-y-2">
+                                <span className="text-gray-400 block">PAJAK:</span>
+                                <span className="text-yellow-300">
+                                  {item.price_tax?.toLocaleString("id-ID", { style: "currency", currency: "IDR" })}
+                                </span>
+                              </div>
+                              <div className="space-y-2">
+                                <span className="text-gray-400 block">TOTAL:</span>
+                                <span className="text-green-300 font-bold">
+                                  {item.price_total?.toLocaleString("id-ID", { style: "currency", currency: "IDR" })}
+                                </span>
+                              </div>
+                              <div className="space-y-2">
+                                <span className="text-gray-400 block">DISKON:</span>
+                                <span className="text-cyan-200">{item.discount || 0}%</span>
+                              </div>
+                              <div className="space-y-2">
+                                <span className="text-gray-400 block">STATUS ITEM:</span>
+                                <Badge className="bg-green-500/30 text-green-300 border-green-500/70 text-xs">
+                                  {item.state}
+                                </Badge>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -846,17 +983,17 @@ export default function Component() {
               <div className="text-center border border-cyan-500/30 p-3 md:p-4 bg-black/50">
                 <Cpu className="w-6 h-6 md:w-8 md:h-8 text-cyan-400 mx-auto mb-2" />
                 <p className="text-gray-400 mb-1 text-xs">VOICE_CHANNEL</p>
-                <p className="text-cyan-300 font-bold text-xs md:text-sm">0800-1234-5678</p>
+                <p className="text-cyan-300 font-bold text-xs md:text-sm">0811-8488-847</p>
               </div>
               <div className="text-center border border-green-500/30 p-3 md:p-4 bg-black/50">
                 <Terminal className="w-6 h-6 md:w-8 md:h-8 text-green-400 mx-auto mb-2" />
                 <p className="text-gray-400 mb-1 text-xs">WHATSAPP_PROTOCOL</p>
-                <p className="text-green-300 font-bold text-xs md:text-sm">+62 812-3456-7890</p>
+                <p className="text-green-300 font-bold text-xs md:text-sm">+62 811 8488 847</p>
               </div>
               <div className="text-center border border-purple-500/30 p-3 md:p-4 bg-black/50">
                 <Database className="w-6 h-6 md:w-8 md:h-8 text-purple-400 mx-auto mb-2" />
                 <p className="text-gray-400 mb-1 text-xs">EMAIL_GATEWAY</p>
-                <p className="text-purple-300 font-bold text-xs md:text-sm">support@mycocolink.com</p>
+                <p className="text-purple-300 font-bold text-xs md:text-sm">cs@mycocolink.com</p>
               </div>
               <div className="text-center border border-yellow-500/30 p-3 md:p-4 bg-black/50">
                 <Clock className="w-6 h-6 md:w-8 md:h-8 text-yellow-400 mx-auto mb-2" />
